@@ -97,3 +97,8 @@ production deployments.
 
 The integration is read-only: it reads the configured biography and published
 articles and never modifies Notion.
+
+## Maintenance
+
+This site is actively maintained. The build-and-deploy workflow was verified on November 29, 2026.
+
