@@ -23,6 +23,39 @@
   let selectReadingMode;
   let archiveUI;
 
+  function syncSidebarTags(filters = archiveUI?.getState()) {
+    let selected = false;
+    document.querySelectorAll('.sidebar-tag').forEach((link) => {
+      const active = document.body.dataset.finderPane === "documents" && Boolean(filters)
+        && (link.hasAttribute('data-sidebar-untagged') ? filters.untagged
+          : !filters.untagged && filters.tag === link.dataset.sidebarTag);
+      link.toggleAttribute('data-active', active);
+      if (active) { link.setAttribute('aria-current', 'page'); selected = true; }
+      else link.removeAttribute('aria-current');
+    });
+    if (selected) document.querySelector('.nav a[href="/#archive"]')?.removeAttribute('aria-current');
+  }
+
+  function syncFinderView(url = new URL(location.href)) {
+    const about = document.querySelector(".home-about");
+    const archive = document.querySelector(".archive-section");
+    const isAbout = Boolean(about && (url.hash === "#about" || (!url.hash && url.pathname === "/about/")));
+    if (about) about.hidden = !isAbout;
+    if (archive) archive.hidden = isAbout;
+    document.body.dataset.finderPane = isAbout ? "about" : archive ? "documents" : "article";
+    const label = isAbout ? "About Me" : "Documents";
+    document.querySelectorAll("[data-finder-title], [data-finder-path]").forEach((item) => { item.textContent = label; });
+    document.querySelector(".profile-shortcut")?.toggleAttribute("data-active", isAbout);
+    const profile = document.querySelector(".profile-shortcut");
+    if (isAbout) profile?.setAttribute("aria-current", "page");
+    else profile?.removeAttribute("aria-current");
+    document.querySelectorAll('.nav a[href="/#archive"]').forEach((link) => {
+      if (isAbout) link.removeAttribute("aria-current");
+      else link.setAttribute("aria-current", "page");
+    });
+    syncSidebarTags();
+  }
+
   const entryKey = () => `${Date.now()}-${Math.random().toString(36).slice(2)}`;
   const stateWith = (key, scroll) => ({ ...history.state, siteNavigation: { key, scroll } });
   const scrollPosition = () => ({ x: scrollX, y: scrollY });
@@ -96,6 +129,7 @@
       if (hashTarget(link.hash) === active) link.setAttribute("aria-current", "location");
       else link.removeAttribute("aria-current");
     });
+    syncSidebarTags();
   }
 
   function updateTOC() {
@@ -130,6 +164,12 @@
     const year = controls?.querySelector("[data-archive-year]");
     if (!controls || !search || !year) return;
     const tagButtons = [...controls.querySelectorAll("[data-archive-filter], [data-archive-untagged]")];
+    tagButtons.forEach((button) => {
+      const sidebar = [...document.querySelectorAll('.sidebar-tag')].find((link) =>
+        button.hasAttribute('data-archive-untagged') ? link.hasAttribute('data-sidebar-untagged')
+          : link.dataset.sidebarTag === button.dataset.archiveFilter);
+      if (sidebar) button.dataset.tagColor = sidebar.dataset.tagColor;
+    });
     const reset = controls.querySelector("[data-archive-reset]");
     const result = archive.querySelector("[data-archive-result]");
     const empty = archive.querySelector("[data-archive-empty]");
@@ -166,11 +206,20 @@
           ? filters.untagged : !filters.untagged && button.dataset.archiveFilter === filters.tag;
         button.setAttribute("aria-pressed", String(selected));
       });
+      tagButtons.forEach((button) => {
+        const untagged = button.hasAttribute("data-archive-untagged");
+        const matching = rows.filter((row) => matchesArchiveEntry(row, {
+          ...filters, tag: button.dataset.archiveFilter || "", untagged,
+        }, tokens));
+        const count = button.querySelector("[data-archive-filter-count]");
+        if (count) count.textContent = matching.length;
+      });
       const active = Boolean(query || filters.year || filters.tag || filters.untagged);
       if (reset) reset.hidden = !active;
       if (result) result.textContent = active ? `${count} of ${rows.length} posts` : `${count} ${count === 1 ? "post" : "posts"}`;
       if (empty) empty.hidden = count > 0 || rows.length === 0;
       updateTOC();
+      syncSidebarTags(filters);
       if (interactive) {
         if (currentKey) archiveStates.set(currentKey, { ...filters });
         persistScroll();
@@ -210,22 +259,37 @@
         restore();
         search.focus({ preventScroll: true });
       } else {
-        filters.untagged = button.hasAttribute("data-archive-untagged");
-        filters.tag = filters.untagged ? "" : button.dataset.archiveFilter;
+        const closing = button.getAttribute("aria-pressed") === "true";
+        filters.untagged = !closing && button.hasAttribute("data-archive-untagged");
+        filters.tag = closing || filters.untagged ? "" : button.dataset.archiveFilter;
         apply(true);
       }
       saveScroll();
     });
     controls.addEventListener("submit", (event) => { event.preventDefault(); saveScroll(); });
+    archive.addEventListener("keydown", (event) => {
+      if (event.key !== "Escape") return;
+      if (!filters.tag && !filters.untagged) return;
+      event.preventDefault();
+      filters.tag = "";
+      filters.untagged = false;
+      apply(true);
+      search.focus({ preventScroll: true });
+      saveScroll();
+    });
     search.addEventListener("keydown", (event) => {
       if (event.key === "Enter") { event.preventDefault(); saveScroll(); }
     });
     archiveUI = { getState: () => ({ ...filters }), restore };
     controls.hidden = false;
-    restore(archiveStates.get(currentKey) || history.state?.archiveFilters);
+    const params = new URL(location.href).searchParams;
+    const linkedFilters = params.has('tag') || params.has('untagged')
+      ? { tag: params.get('tag') || '', untagged: params.get('untagged') === '1' } : null;
+    restore(archiveStates.get(currentKey) || history.state?.archiveFilters || linkedFilters);
   }
 
   function initializeContent() {
+    syncFinderView();
     pageSections = [...document.querySelectorAll("[data-page-section][id]")];
     initializeArchive();
     const tabs = [...document.querySelectorAll("[data-reading-mode]")];
@@ -310,6 +374,7 @@
   }
 
   function revealHashTarget(url) {
+    syncFinderView(url);
     const target = hashTarget(url.hash);
     const panel = target?.closest("[data-reading-panel]");
     if (panel?.hidden) selectReadingMode?.(panel.dataset.readingPanel);
@@ -327,6 +392,9 @@
   }
 
   function archiveFiltersForNavigation(url, hasArchive) {
+    if (hasArchive && (url.searchParams.has('tag') || url.searchParams.has('untagged'))) {
+      return { tag: url.searchParams.get('tag') || '', untagged: url.searchParams.get('untagged') === '1' };
+    }
     const articleRoute = /^\/posts\/[^/]+\/?$/;
     if (archiveUI && articleRoute.test(url.pathname)) return archiveUI.getState();
     if (articleRoute.test(renderedURL.pathname) && hasArchive && (url.hash === "#archive" || url.pathname === "/archive/")) {
@@ -415,6 +483,13 @@
     if (!link || event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
     if (link.hasAttribute("download") || (link.target && link.target !== "_self") || link.relList.contains("external")) return;
     const url = new URL(link.href, location.href);
+    if (link.matches('.sidebar-tag')) {
+      url.pathname = '/';
+      url.search = '';
+      url.hash = '#archive';
+      if (link.hasAttribute('data-sidebar-untagged')) url.searchParams.set('untagged', '1');
+      else url.searchParams.set('tag', link.dataset.sidebarTag);
+    }
     if (url.origin !== location.origin || !/^https?:$/.test(url.protocol)) return;
     const segment = url.pathname.split("/").pop();
     if (segment.includes(".") && !/\.html?$/i.test(segment)) return;
@@ -428,6 +503,10 @@
       }
       renderedURL = url;
       const target = revealHashTarget(url);
+      if (link.matches('.sidebar-tag')) {
+        archiveUI?.restore({ tag: link.dataset.sidebarTag || '', untagged: link.hasAttribute('data-sidebar-untagged') });
+        saveScroll();
+      }
       const behavior = reducedMotion.matches ? "instant" : "smooth";
       if (target) {
         if (!target.hasAttribute("tabindex")) {
@@ -447,6 +526,7 @@
     if (controller || location.href === renderedURL.href) return;
     currentKey = entryKey();
     renderedURL = new URL(location.href);
+    syncFinderView(renderedURL);
     history.replaceState(stateWith(currentKey, scrollPosition()), "");
     updateTOC();
   });

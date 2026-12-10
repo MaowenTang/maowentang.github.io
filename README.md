@@ -15,9 +15,11 @@ Open `http://localhost:8000`.
 
 ## Pages and profile
 
-The homepage starts with About and continues directly into the chronological
-Archive. Navigation links scroll to `/#about` and `/#archive`; there is no
-separate Writing page. The display name and LinkedIn/GitHub links
+The homepage opens Documents inside a Finder-inspired window. The sidebar
+avatar opens About Me (`/#about`); Documents opens the blog (`/#archive`).
+These are separate visible panes, with browser Back/Forward support. The
+avatar uses the local LinkedIn portrait at `assets/profile.png`. There is no separate Writing page.
+The display name and LinkedIn/GitHub links
 are configured in `site.json`. Biography paragraphs are synced from the Notion
 page configured as `notion_about_page_id`; `content/about.html` is the local
 fallback when previewing without Notion credentials. The existing
@@ -34,12 +36,28 @@ available.
 
 ## Presentation and motion
 
-The site uses a white, text-only layout with persistent desktop navigation and
-a compact mobile header. Internal pages transition in place; their original
+The site uses a white Finder-style content area, a light gray sidebar and a
+compact mobile header. Documents opens directly as a chronological list.
+`assets/finder.css` contains the window,
+sidebar, profile pane and responsive layout. Internal pages transition in place; their original
 URLs, metadata, and standard HTML links remain available. Browser history
 preserves reading positions, and reduced-motion preferences disable animations.
 All styling and motion use local CSS and JavaScript, without added libraries.
+Typography prefers the native Apple system font (SF Pro) on macOS/iOS, with
+locally hosted Inter on other platforms. Inter's license is included in
+`assets/fonts/Inter-LICENSE.txt`; no Apple font files are bundled.
 Article content continues to come from the existing Notion publishing workflow.
+Exact wording corrections approved on the website are listed by article slug
+in `content/post-edits.json` and applied after syncing Notion. The Experience
+correction preserves the approved role wording without replacing future edits
+to the rest of that article.
+
+Documents uses a chronological list with Finder-style colored tags in the
+sidebar, search and year selection. On mobile, tags appear above the list.
+Sidebar tags open Documents and select that category, including from About or
+an article. Browser Back restores the filters and reading position. Without
+JavaScript the complete chronological archive stays available. Local preview
+snapshots belong in the ignored `work/` directory, outside the published build.
 
 ## Notion publishing
 

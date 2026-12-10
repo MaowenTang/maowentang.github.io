@@ -15,24 +15,39 @@
   <link rel="canonical" href="{{canonical_url}}">
   <link rel="alternate" type="application/rss+xml" title="{{title}}" href="/feed.xml">
   <link rel="icon" href="/favicon.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="/assets/style.css">
-  <script defer src="/assets/site.js"></script>
+  <link rel="stylesheet" href="/assets/style.css?v=20261210-tags">
+  <link rel="stylesheet" href="/assets/finder.css?v=20261210-depth">
+  <script defer src="/assets/site.js?v=20261210-tags"></script>
 </head>
 <body>
   <a class="skip-link" href="#content">Skip to content</a>
+  <div class="finder-window">
   <header class="site-header">
     <div class="header-inner">
-      <a class="wordmark" href="/" aria-label="{{title}}, home">
-        <span>{{title}}</span>
+      <div class="window-lights" aria-hidden="true"><span></span><span></span><span></span></div>
+      <a class="profile-shortcut" href="/#about" aria-label="About {{title}}">
+        <img class="profile-avatar" src="/assets/profile.png" alt="" width="52" height="52">
+        <span class="profile-shortcut-copy"><strong>{{title}}</strong><small>My personal space</small></span>
+        <span class="profile-chevron" aria-hidden="true">›</span>
       </a>
+      <p class="sidebar-label">Favorites</p>
       <nav class="nav" aria-label="Primary navigation">{{nav_html}}</nav>
-      <div class="rail-links"><a href="{{github_url}}">GitHub <span aria-hidden="true">↗</span></a><a href="/feed.xml">RSS <span aria-hidden="true">↗</span></a></div>
+      <section class="sidebar-tags" aria-label="Tags">
+        <p class="sidebar-label">Tags</p>
+        <nav class="sidebar-tag-list" aria-label="Filter documents by tag">{{sidebar_tags}}</nav>
+      </section>
+      <div class="sidebar-links"><p class="sidebar-label">On the web</p><a href="{{github_url}}"><span aria-hidden="true">↗</span> GitHub</a><a href="/feed.xml"><span aria-hidden="true">◉</span> RSS feed</a></div>
+      <div class="sidebar-signature"><span class="status-dot" aria-hidden="true"></span>A piece in progress</div>
     </div>
   </header>
+  <div class="finder-toolbar">
+    <a class="finder-location" href="/#archive" aria-label="Back to Documents"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h5l2 2h7a2 2 0 0 1 2 2v10H3Z"/></svg><span data-finder-title>Documents</span></a>
+  </div>
   <main id="content" class="site-main shell" tabindex="-1">{{content}}</main>
   <footer class="site-footer shell">
-    <span>© {{year}} {{author}}</span>
-    <span class="footer-links"><a href="{{github_url}}">GitHub</a><a href="/feed.xml">RSS</a></span>
+    <span class="finder-path"><span aria-hidden="true">⌂</span> {{author}} <span aria-hidden="true">›</span> <span data-finder-path>Documents</span></span>
+    <span>© {{year}}</span>
   </footer>
+  </div>
 </body>
 </html>

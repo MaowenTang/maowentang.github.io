@@ -40,7 +40,8 @@ def date_value(value: str) -> dt.date:
 
 
 def date_display(value: str) -> str:
-    return date_value(value).strftime("%B %-d, %Y")
+    date = date_value(value)
+    return f'{date.strftime("%B")} {date.day}, {date.year}'
 
 
 def reading_time(markup: str) -> int:
@@ -50,7 +51,7 @@ def reading_time(markup: str) -> int:
 
 def nav_html(config: dict, current: str) -> str:
     if current in {"/", "/about/"}:
-        current = "/#about"
+        current = "/#archive"
     elif current == "/archive/" or current.startswith(("/posts/", "/tags/")):
         current = "/#archive"
     links = []
@@ -74,6 +75,7 @@ def base_page(config: dict, body: str, *, page_title: str, description: str,
         "canonical_url": html.escape(canonical, quote=True),
         "og_type": og_type,
         "nav_html": nav_html(config, path),
+        "sidebar_tags": sidebar_tags(config["sidebar_posts"] if "sidebar_posts" in config else load_posts()),
         "content": body,
         "year": dt.date.today().year,
     })
@@ -89,6 +91,8 @@ def write_page(relative: str, content: str) -> None:
 
 def load_posts() -> list[dict]:
     posts: list[dict] = []
+    edits_path = ROOT / "content/post-edits.json"
+    edits = json.loads(load(edits_path)) if edits_path.exists() else {}
     for path in sorted((ROOT / "content/posts").glob("*.json")):
         post = json.loads(load(path))
         required = {"title", "slug", "summary", "published_at", "content_html"}
@@ -99,6 +103,12 @@ def load_posts() -> list[dict]:
             raise ValueError(f"{path}: unsafe slug {post['slug']!r}")
         post.setdefault("tags", [])
         post.setdefault("featured", False)
+        # Apply only exact approved wording corrections after the Notion sync.
+        # Future content that no longer contains the old wording is untouched.
+        for old, new in edits.get(post["slug"], {}).items():
+            for field in ("summary", "content_html", "coffee_html"):
+                if field in post:
+                    post[field] = post[field].replace(old, new)
         posts.append(post)
     if any(post.get("source") == "notion" for post in posts):
         posts = [post for post in posts if not post.get("sample")]
@@ -157,6 +167,24 @@ def tag_index(posts: list[dict]) -> dict[str, dict]:
             group["label"] = min(group["label"], label)
             group["posts"].append(post)
     return dict(sorted(groups.items()))
+
+
+def sidebar_tags(posts: list[dict]) -> str:
+    palette = ["red", "orange", "yellow", "green", "blue", "purple"]
+    links = []
+    for identity, group in tag_index(posts).items():
+        color = {"essay": "red", "writing": "blue"}.get(identity,
+            palette[int(hashlib.sha256(identity.encode()).hexdigest()[:8], 16) % len(palette)])
+        links.append(
+            f'<a class="sidebar-tag" data-sidebar-tag="{html.escape(identity, quote=True)}" '
+            f'data-tag-color="{color}" href="{tag_path(identity)}">'
+            '<span class="tag-dot" aria-hidden="true"></span>'
+            f'<span>{html.escape(group["label"])}</span></a>'
+        )
+    if any(not normalized_tags(post["tags"]) for post in posts):
+        links.append('<a class="sidebar-tag" data-sidebar-untagged data-tag-color="gray" href="/?untagged=1#archive">'
+                     '<span class="tag-dot" aria-hidden="true"></span><span>Untagged</span></a>')
+    return ''.join(links)
 
 
 def tags_html(tags: list[str]) -> str:
@@ -272,7 +300,7 @@ def render_archive(posts: list[dict], standalone: bool = False) -> str:
                 chunks.append(
                     f'<article class="archive-entry" data-archive-entry data-year="{year}" data-month="{month_key}" '
                     f'data-tags="{tag_values}" data-search="{html.escape(search, quote=True)}">'
-                    f'<time class="archive-entry-date" datetime="{date.isoformat()}">{date.strftime("%B %-d")}</time>'
+                    f'<time class="archive-entry-date" datetime="{date.isoformat()}">{date.strftime("%B")} {date.day}</time>'
                     '<div class="archive-entry-copy">'
                     f'<h{year_level + 2} class="archive-entry-heading"><a class="archive-entry-title" href="/posts/{post["slug"]}/">'
                     f'{html.escape(post["title"])}</a></h{year_level + 2}>'
@@ -378,6 +406,7 @@ def main() -> None:
     posts = load_posts()
     if not posts:
         raise SystemExit("No published posts found")
+    config["sidebar_posts"] = posts
     if DIST.exists():
         shutil.rmtree(DIST)
     shutil.copytree(ROOT / "assets", DIST / "assets")

@@ -57,6 +57,23 @@ class PageLinks(HTMLParser):
 
 
 class BuildTests(unittest.TestCase):
+    def test_approved_experience_wording_survives_notion_sync(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            (root / "content/posts").mkdir(parents=True)
+            (root / "content/post-edits.json").write_text(
+                (ROOT / "content/post-edits.json").read_text(encoding="utf-8"), encoding="utf-8")
+            post = {"title": "Experience", "slug": "experience", "published_at": "2026-08-28",
+                    "summary": "Utilities Analyst in Texas State Univerisity.",
+                    "content_html": "<p>Utilities Analyst in Texas State Univerisity.</p><p>A later update.</p>",
+                    "tags": ["Career"], "source": "notion"}
+            (root / "content/posts/notion-experience.json").write_text(json.dumps(post), encoding="utf-8")
+            with patch.object(build, "ROOT", root):
+                corrected = build.load_posts()[0]
+            self.assertEqual(corrected["summary"], "Utilities Analyst at Texas State University.")
+            self.assertEqual(corrected["content_html"], "<p>Utilities Analyst at Texas State University.</p><p>A later update.</p>")
+            self.assertEqual(corrected["tags"], ["Career"])
+
     @classmethod
     def setUpClass(cls):
         subprocess.run([sys.executable, "scripts/build.py"], cwd=ROOT, check=True)
@@ -72,7 +89,7 @@ class BuildTests(unittest.TestCase):
         self.assertIn("Maowen Tang", homepage)
         self.assertIn('rel="canonical"', homepage)
 
-    def test_home_flows_from_about_to_archive_without_a_writing_page(self):
+    def test_home_contains_profile_and_documents_panes_without_a_writing_page(self):
         config = json.loads((ROOT / "site.json").read_text())
         homepage = (ROOT / "dist/index.html").read_text()
         about_alias = (ROOT / "dist/about/index.html").read_text()
@@ -95,7 +112,7 @@ class BuildTests(unittest.TestCase):
 
     def test_navigation_tracks_about_archive_and_articles(self):
         expected = {
-            "index.html": "/#about", "about/index.html": "/#about",
+            "index.html": "/#archive", "about/index.html": "/#archive",
             "archive/index.html": "/#archive",
         }
         for directory in ("posts", "tags"):
@@ -105,7 +122,7 @@ class BuildTests(unittest.TestCase):
             with self.subTest(path=path):
                 markup = (ROOT / "dist" / path).read_text()
                 self.assertEqual(PageLinks(markup).current, [active])
-                self.assertEqual(PageLinks(markup).navigation_links, ["/#about", "/#archive"])
+                self.assertEqual(PageLinks(markup).navigation_links, ["/#archive"])
                 self.assertIn('href="/#about"', markup)
                 self.assertIn('href="/#archive"', markup)
                 self.assertNotIn('href="/writing/"', markup)
@@ -113,8 +130,8 @@ class BuildTests(unittest.TestCase):
     def test_article_return_links_go_to_the_homepage_archive(self):
         for post in build.load_posts():
             markup = (ROOT / "dist/posts" / post["slug"] / "index.html").read_text()
-            self.assertIn('<a class="back-link" href="/#archive">← Archive</a>', markup)
-            self.assertIn('<a href="/#archive">Back to archive →</a>', markup)
+            self.assertIn('<a class="back-link" href="/#archive">← Documents</a>', markup)
+            self.assertIn('<a href="/#archive">Back to Documents →</a>', markup)
 
     def test_sitemap_lists_canonical_pages_and_rss_keeps_article_urls(self):
         config = json.loads((ROOT / "site.json").read_text())

@@ -11,11 +11,7 @@
   "email": "",
   "nav": [
     {
-      "label": "About",
-      "url": "/#about"
-    },
-    {
-      "label": "Archive",
+      "label": "Documents",
       "url": "/#archive"
     }
   ],
