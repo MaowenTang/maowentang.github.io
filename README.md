@@ -42,6 +42,9 @@ compact mobile header. Documents opens directly as a chronological list.
 sidebar, profile pane and responsive layout. Internal pages transition in place; their original
 URLs, metadata, and standard HTML links remain available. Browser history
 preserves reading positions, and reduced-motion preferences disable animations.
+On desktop the window frame stays together while its content pane scrolls;
+mobile uses page scrolling. History and heading links follow the active scroll
+container so returning to an article restores the reading position.
 All styling and motion use local CSS and JavaScript, without added libraries.
 Typography prefers the native Apple system font (SF Pro) on macOS/iOS, with
 locally hosted Inter on other platforms. Inter's license is included in

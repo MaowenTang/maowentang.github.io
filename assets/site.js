@@ -58,7 +58,28 @@
 
   const entryKey = () => `${Date.now()}-${Math.random().toString(36).slice(2)}`;
   const stateWith = (key, scroll) => ({ ...history.state, siteNavigation: { key, scroll } });
-  const scrollPosition = () => ({ x: scrollX, y: scrollY });
+  const desktopWindow = matchMedia('(min-width: 701px)');
+  const scrollSurface = () => desktopWindow.matches ? document.getElementById('content') : window;
+  const scrollPosition = () => {
+    const surface = scrollSurface();
+    return surface === window ? { x: scrollX, y: scrollY } : { x: surface.scrollLeft, y: surface.scrollTop };
+  };
+  const scrollViewport = () => {
+    const surface = scrollSurface();
+    return surface === window ? { top: 0, bottom: innerHeight, height: innerHeight } : surface.getBoundingClientRect();
+  };
+  function scrollToTarget(target, behavior = 'instant') {
+    const surface = scrollSurface();
+    if (surface === window) target.scrollIntoView({ behavior, block: 'start' });
+    else {
+      const margin = parseFloat(getComputedStyle(target).scrollMarginTop) || 0;
+      surface.scrollTo({ top: target === surface ? 0 : surface.scrollTop + target.getBoundingClientRect().top - surface.getBoundingClientRect().top - margin, behavior });
+    }
+  }
+  function onContentScroll() {
+    persistScroll();
+    if (!scrollFrame) scrollFrame = requestAnimationFrame(updateTOC);
+  }
   const samePage = (a, b) => a.pathname === b.pathname && a.search === b.search;
   const hashTarget = (hash) => {
     if (!hash || hash === "#") return null;
@@ -116,15 +137,19 @@
   function updateSectionNavigation() {
     const sections = pageSections.filter((section) => section.getClientRects().length);
     if (!sections.length) return;
-    const threshold = Math.min(300, Math.max(160, innerHeight * 0.35));
+    const viewport = scrollViewport();
+    const threshold = viewport.top + Math.min(300, Math.max(160, viewport.height * 0.35));
     let active = sections[0];
     sections.forEach((section) => {
       if (section.getBoundingClientRect().top <= threshold) active = section;
     });
     const last = sections[sections.length - 1];
     const lastBounds = last.getBoundingClientRect();
-    const atBottom = scrollY > 1 && scrollY + innerHeight >= document.documentElement.scrollHeight - 2;
-    if (atBottom && lastBounds.top < innerHeight && lastBounds.bottom > 0) active = last;
+    const surface = scrollSurface();
+    const scroll = scrollPosition();
+    const contentHeight = surface === window ? document.documentElement.scrollHeight : surface.scrollHeight;
+    const atBottom = scroll.y > 1 && scroll.y + viewport.height >= contentHeight - 2;
+    if (atBottom && lastBounds.top < viewport.bottom && lastBounds.bottom > viewport.top) active = last;
     document.querySelectorAll(".nav a").forEach((link) => {
       if (hashTarget(link.hash) === active) link.setAttribute("aria-current", "location");
       else link.removeAttribute("aria-current");
@@ -137,7 +162,7 @@
     const visible = tocLinks.filter(({ link, target }) => link.getClientRects().length && target?.getClientRects().length);
     let active = visible[0];
     visible.forEach((item) => {
-      if (item.target.getBoundingClientRect().top <= 140) active = item;
+      if (item.target.getBoundingClientRect().top <= (desktopWindow.matches ? scrollViewport().top + 40 : 140)) active = item;
     });
     tocLinks.forEach(({ link }) => {
       if (link === active?.link) link.setAttribute("aria-current", "location");
@@ -188,7 +213,8 @@
 
     function apply(interactive = false) {
       const before = controls.getBoundingClientRect();
-      const wasVisible = before.top < innerHeight && before.bottom > 0;
+      const viewport = scrollViewport();
+      const wasVisible = before.top < viewport.bottom && before.bottom > viewport.top;
       const query = normalizeArchiveQuery(filters.query);
       const tokens = query ? query.split(" ") : [];
       let count = 0;
@@ -226,8 +252,8 @@
         if (wasVisible) requestAnimationFrame(() => {
           if (!controls.isConnected) return;
           const top = controls.getBoundingClientRect().top;
-          if (top >= innerHeight - 40 && top > before.top + 24) {
-            window.scrollBy({ top: Math.min(top - 120, innerHeight * 0.75), behavior: "instant" });
+          if (top >= viewport.bottom - 40 && top > before.top + 24) {
+            scrollSurface().scrollBy({ top: Math.min(top - viewport.top - 40, viewport.height * 0.75), behavior: "instant" });
           }
         });
       }
@@ -289,6 +315,9 @@
   }
 
   function initializeContent() {
+    const main = document.getElementById('content');
+    main?.addEventListener('scroll', onContentScroll, { passive: true });
+    main?.addEventListener('scrollend', persistScroll);
     syncFinderView();
     pageSections = [...document.querySelectorAll("[data-page-section][id]")];
     initializeArchive();
@@ -385,9 +414,9 @@
     const main = document.getElementById("content");
     if (focus) main?.focus({ preventScroll: true });
     const target = revealHashTarget(url);
-    if (position) window.scrollTo({ left: position.x, top: position.y, behavior: "instant" });
-    else if (target) target.scrollIntoView({ behavior: "instant", block: "start" });
-    else window.scrollTo({ left: 0, top: 0, behavior: "instant" });
+    if (position) scrollSurface().scrollTo({ left: position.x, top: position.y, behavior: "instant" });
+    else if (target) scrollToTarget(target);
+    else scrollSurface().scrollTo({ left: 0, top: 0, behavior: "instant" });
     updateTOC();
   }
 
@@ -514,8 +543,8 @@
           target.addEventListener("blur", () => target.removeAttribute("tabindex"), { once: true });
         }
         target.focus({ preventScroll: true });
-        target.scrollIntoView({ behavior, block: "start" });
-      } else if (!url.hash) window.scrollTo({ left: 0, top: 0, behavior });
+        scrollToTarget(target, behavior);
+      } else if (!url.hash) scrollSurface().scrollTo({ left: 0, top: 0, behavior });
       return;
     }
     event.preventDefault();
@@ -531,10 +560,7 @@
     updateTOC();
   });
   window.addEventListener("pagehide", saveScroll);
-  window.addEventListener("scroll", () => {
-    persistScroll();
-    if (!scrollFrame) scrollFrame = requestAnimationFrame(updateTOC);
-  }, { passive: true });
+  window.addEventListener("scroll", onContentScroll, { passive: true });
   window.addEventListener("scrollend", persistScroll);
   window.addEventListener("resize", () => {
     if (!scrollFrame) scrollFrame = requestAnimationFrame(updateTOC);

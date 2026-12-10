@@ -229,3 +229,17 @@ button, input, select { font-family: var(--sans); }
 @media (max-width: 700px) {
   .sidebar-tags { display: none; }
 }
+
+/* Keep the desktop window together; only its reading pane scrolls. */
+@media screen and (min-width: 701px) {
+  .finder-window { height: calc(100svh - 72px); min-height: 0; grid-template-rows: 66px minmax(0, 1fr) auto; overflow: clip; }
+  .site-header { position: relative; top: auto; height: 100%; min-height: 0; }
+  .finder-toolbar { position: relative; top: auto; }
+  .site-main.shell { overflow-y: auto; overscroll-behavior-y: contain; scrollbar-gutter: stable; }
+  .site-footer.shell { min-height: 43px; }
+  .home-about, .archive-section, .prose h2, .prose h3, .profile-about h2 { scroll-margin-top: 28px; }
+  .toc { top: 0; max-height: calc(100svh - 250px); }
+}
+@media screen and (min-width: 701px) and (max-width: 1100px) {
+  .finder-window { height: calc(100svh - 40px); }
+}
