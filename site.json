@@ -9,6 +9,11 @@
   "github_url": "https://github.com/MaowenTang",
   "linkedin_url": "https://www.linkedin.com/in/maowen-tang-7836052b0",
   "email": "",
+  "categories": {
+    "Notes": "blue",
+    "Projects": "green",
+    "Life": "orange"
+  },
   "nav": [
     {
       "label": "Documents",

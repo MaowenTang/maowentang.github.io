@@ -57,6 +57,27 @@ class PageLinks(HTMLParser):
 
 
 class BuildTests(unittest.TestCase):
+    def test_experience_is_a_profile_section_and_keeps_its_old_url(self):
+        profile = {"slug": "experience", "title": "Experience", "tags": ["Career"],
+                   "content_html": "<p>My current role</p>", "summary": "My current role",
+                   "published_at": "2026-05-01"}
+        essay = {**profile, "slug": "essay", "title": "An essay", "tags": ["Writing"],
+                 "summary": "An essay", "content_html": "<p>Body</p>"}
+        with tempfile.TemporaryDirectory() as folder, patch.object(build, "DIST", Path(folder) / "preview"):
+            build.build_site(json.loads(build.load(ROOT / "site.json")), [profile, essay])
+            self.assertIn(profile["content_html"], build.load(build.DIST / "index.html"))
+            self.assertIn('url=/#experience', build.load(build.DIST / "posts/experience/index.html"))
+            for target in ("archive/index.html", "feed.xml", "search.json", "sitemap.xml"):
+                markup = build.load(build.DIST / target)
+                self.assertNotIn("/posts/experience/", markup)
+                self.assertIn("/posts/essay/", markup)
+            self.assertFalse((build.DIST / "tags/career").exists())
+            self.assertEqual(json.loads(build.load(build.DIST / "search.json"))[0]["tags"], ["Notes"])
+            self.assertEqual(essay["tags"], ["Writing"])
+            for category in ("notes", "projects", "life"):
+                self.assertIn(f'data-sidebar-tag="{category}"', build.load(build.DIST / "index.html"))
+                self.assertTrue((build.DIST / "tags" / category / "index.html").is_file())
+
     def test_approved_experience_wording_survives_notion_sync(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
@@ -106,6 +127,10 @@ class BuildTests(unittest.TestCase):
         self.assertEqual(homepage.count('id="archive"'), 1)
         self.assertFalse((ROOT / "dist/writing").exists())
         for post in build.load_posts():
+            if post["slug"] == "experience":
+                self.assertIn(post["content_html"], homepage)
+                self.assertNotIn('href="/posts/experience/"', homepage + archive)
+                continue
             for markup in (homepage, archive):
                 self.assertIn(html.escape(post["title"]), markup)
                 self.assertIn(f'href="/posts/{post["slug"]}/"', markup)
@@ -117,6 +142,9 @@ class BuildTests(unittest.TestCase):
         }
         for directory in ("posts", "tags"):
             for path in (ROOT / "dist" / directory).glob("*/index.html"):
+                if path.parent.name == "experience" and directory == "posts":
+                    self.assertIn('url=/#experience', path.read_text())
+                    continue
                 expected[str(path.relative_to(ROOT / "dist"))] = "/#archive"
         for path, active in expected.items():
             with self.subTest(path=path):
@@ -129,6 +157,8 @@ class BuildTests(unittest.TestCase):
 
     def test_article_return_links_go_to_the_homepage_archive(self):
         for post in build.load_posts():
+            if post["slug"] == "experience":
+                continue
             markup = (ROOT / "dist/posts" / post["slug"] / "index.html").read_text()
             self.assertIn('<a class="back-link" href="/#archive">← Documents</a>', markup)
             self.assertIn('<a href="/#archive">Back to Documents →</a>', markup)
@@ -142,7 +172,7 @@ class BuildTests(unittest.TestCase):
         self.assertNotIn(base_url + "/writing/", urls)
         self.assertNotIn(base_url + "/archive/", urls)
         self.assertNotIn(base_url + "/about/", urls)
-        expected_posts = [f'{base_url}/posts/{post["slug"]}/' for post in build.load_posts()]
+        expected_posts = [f'{base_url}/posts/{post["slug"]}/' for post in build.load_posts() if post["slug"] != "experience"]
         self.assertEqual(urls, [base_url + "/"] + expected_posts)
         rss = ET.parse(ROOT / "dist/feed.xml")
         self.assertEqual([node.text for node in rss.findall("./channel/item/link")], expected_posts)

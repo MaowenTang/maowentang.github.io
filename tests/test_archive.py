@@ -77,7 +77,7 @@ class ArchiveTests(unittest.TestCase):
             "/posts/newest/", "/posts/first-on-day/", "/posts/second-on-day/", "/posts/older/",
         ])
         self.assertEqual([node["text"] for node in page.with_class("archive-entry-date")],
-                         ["September 1", "August 10", "August 10", "December 2"])
+                         ["Sep 1, 2026", "Aug 10, 2026", "Aug 10, 2026", "Dec 2, 2025"])
         self.assertEqual([node["tag"] for node in page.with_class("archive-year")], ["h3", "h3"])
         self.assertEqual([node["tag"] for node in page.with_class("archive-month")], ["h4"] * 3)
         legacy = Markup(build.render_archive(posts, standalone=True))

@@ -18,7 +18,9 @@ Open `http://localhost:8000`.
 The homepage opens Documents inside a Finder-inspired window. The sidebar
 avatar opens About Me (`/#about`); Documents opens the blog (`/#archive`).
 These are separate visible panes, with browser Back/Forward support. The
-avatar uses the local LinkedIn portrait at `assets/profile.png`. There is no separate Writing page.
+avatar uses a 336px WebP copy of the local LinkedIn portrait. The published
+Notion entry with slug `experience` appears only in About Me. Its previous URL
+redirects to `/#experience`, and it is excluded from blog tags, search and RSS.
 The display name and LinkedIn/GitHub links
 are configured in `site.json`. Biography paragraphs are synced from the Notion
 page configured as `notion_about_page_id`; `content/about.html` is the local
@@ -27,19 +29,20 @@ fallback when previewing without Notion credentials. The existing
 the homepage. Published article addresses and RSS links stay unchanged.
 
 Archive supports tag and year filters plus keyword search across titles,
-summaries, and tags. The tag list and its counts are generated from each
-article's Notion `Tags` property; untagged articles remain available under
-**All** and **Untagged**. Edit those tags in Notion to organize future posts.
-The list retains year/month grouping, and filtering does not change article
-content or URLs. Without JavaScript, the complete list and tag links remain
-available.
+summaries, and tags. The sidebar uses the ordered categories in `site.json`:
+Notes, Projects and Life. Set one or more matching tags in Notion. Articles
+without a matching category, including legacy Essay and Writing entries, appear
+under Notes. Empty categories stay visible. The build never writes to Notion.
+Search, year and tag choices are stored in the Documents URL so filtered
+lists can be shared. Without JavaScript, the list and tag links remain available.
 
 ## Presentation and motion
 
 The site uses a white Finder-style content area, a light gray sidebar and a
 compact mobile header. Documents opens directly as a chronological list.
-`assets/finder.css` contains the window,
-sidebar, profile pane and responsive layout. Internal pages transition in place; their original
+`assets/finder.css` contains the window, sidebar and profile pane.
+`assets/workspace.css` styles the toolbar, list, grid and automatic dark mode.
+Internal pages transition in place; their original
 URLs, metadata, and standard HTML links remain available. Browser history
 preserves reading positions, and reduced-motion preferences disable animations.
 On desktop the window frame stays together while its content pane scrolls;
@@ -56,7 +59,7 @@ correction preserves the approved role wording without replacing future edits
 to the rest of that article.
 
 Documents uses a chronological list with Finder-style colored tags in the
-sidebar, search and year selection. On mobile, tags appear above the list.
+sidebar, search and year selection. On mobile, tags appear in the filter menu.
 Sidebar tags open Documents and select that category, including from About or
 an article. Browser Back restores the filters and reading position. Without
 JavaScript the complete chronological archive stays available. Local preview

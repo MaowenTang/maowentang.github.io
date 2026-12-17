@@ -1,30 +1,37 @@
 <section id="archive" class="archive-section" data-page-section aria-labelledby="archive-heading">
   <header class="archive-head">
     <{{archive_heading_tag}} id="archive-heading">Documents</{{archive_heading_tag}}>
-    <p>Notes, ideas, and things I’m working through.</p>
   </header>
   <div class="archive-controls" data-archive-controls hidden>
-    <div class="archive-querybar" role="search" aria-label="Search archive">
-      <label class="archive-field" for="archive-search">Search
-        <input id="archive-search" type="search" placeholder="Search articles…" aria-describedby="archive-search-help" autocomplete="off" data-archive-search>
-      </label>
+    <div class="view-tools" role="group" aria-label="Documents view">
+      <button type="button" data-view="list" aria-label="List view" title="List view" aria-pressed="true"><svg viewBox="0 0 24 24"><path d="M8 6h13M8 12h13M8 18h13M3 6h.5M3 12h.5M3 18h.5"/></svg></button>
+      <button type="button" data-view="grid" aria-label="Grid view" title="Grid view" aria-pressed="false"><svg viewBox="0 0 24 24"><rect x="4" y="4" width="6" height="6" rx="1"/><rect x="14" y="4" width="6" height="6" rx="1"/><rect x="4" y="14" width="6" height="6" rx="1"/><rect x="14" y="14" width="6" height="6" rx="1"/></svg></button>
+    </div>
+    <details class="filter-menu">
+      <summary aria-label="Filter documents" title="Filter documents"><svg viewBox="0 0 24 24"><path d="M3 6h18M6 12h12M9 18h6"/></svg></summary>
+      <div class="filter-panel">
       <label class="archive-field" for="archive-year">Year
         <select id="archive-year" data-archive-year>
           <option value="">All years</option>
           {{archive_year_options}}
         </select>
       </label>
-    </div>
-    <p id="archive-search-help" class="archive-search-help">Search titles, summaries, and tags.</p>
     <div class="archive-tagbar">
       <span class="archive-control-label">Tags</span>
       <div class="archive-filters" role="group" aria-label="Filter by tag">{{archive_tag_filters}}</div>
     </div>
-    <div class="archive-results-bar">
-      <p class="archive-result" data-archive-result role="status" aria-live="polite">{{archive_count}} posts</p>
-      <button class="archive-reset" type="button" data-archive-reset hidden>Clear filters</button>
-    </div>
+      </div>
+    </details>
+    <label class="finder-search" for="archive-search">
+      <svg viewBox="0 0 24 24"><circle cx="10" cy="10" r="6.5"/><path d="m15 15 6 6"/></svg>
+      <input id="archive-search" type="search" placeholder="Search" aria-label="Search titles, summaries, and tags" autocomplete="off" data-archive-search>
+    </label>
   </div>
+  <div class="filter-status" hidden>
+    <span data-archive-result role="status"></span>
+    <button class="archive-reset" type="button" data-archive-reset>Clear filters</button>
+  </div>
+  <div class="list-head" aria-hidden="true"><span>Name</span><span>Date published</span><span>Tags</span></div>
   <p class="archive-empty" data-archive-empty hidden>No posts match. Try another tag or search term.</p>
   <div class="archive-list">{{archive_rows}}</div>
 </section>

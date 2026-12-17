@@ -6,7 +6,7 @@
   <title>{{page_title}}</title>
   <meta name="description" content="{{page_description}}">
   <meta name="author" content="{{author}}">
-  <meta name="color-scheme" content="light">
+  <meta name="color-scheme" content="light dark">
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data:; style-src 'self'; script-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none'">
   <meta property="og:title" content="{{page_title}}">
   <meta property="og:description" content="{{page_description}}">
@@ -16,17 +16,22 @@
   <link rel="alternate" type="application/rss+xml" title="{{title}}" href="/feed.xml">
   <link rel="icon" href="/favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="/assets/style.css?v=20261210-tags">
-  <link rel="stylesheet" href="/assets/finder.css?v=20261210-scroll">
-  <script defer src="/assets/site.js?v=20261210-scroll"></script>
+  <link rel="stylesheet" href="/assets/finder.css?v=20261217">
+  <link rel="stylesheet" href="/assets/workspace.css?v=20261217">
+  <script defer src="/assets/site.js?v=20261217-categories"></script>
 </head>
 <body>
   <a class="skip-link" href="#content">Skip to content</a>
   <div class="finder-window">
   <header class="site-header">
     <div class="header-inner">
-      <div class="window-lights" aria-hidden="true"><span></span><span></span><span></span></div>
+      <div class="window-lights" role="group" aria-label="Window controls">
+        <button type="button" data-window="close" aria-label="Close window" title="Close window">×</button>
+        <button type="button" data-window="minimize" aria-label="Minimize window" title="Minimize window">−</button>
+        <button type="button" data-window="expand" aria-label="Full screen" title="Full screen" aria-pressed="false"><svg viewBox="0 0 12 12"><path d="M2 2h6L2 8zm8 8H4l6-6z"/></svg></button>
+      </div>
       <a class="profile-shortcut" href="/#about" aria-label="About {{title}}">
-        <img class="profile-avatar" src="/assets/profile.png" alt="" width="52" height="52">
+        <img class="profile-avatar" src="/assets/profile.webp" alt="" width="52" height="52">
         <span class="profile-shortcut-copy"><strong>{{title}}</strong><small>My personal space</small></span>
         <span class="profile-chevron" aria-hidden="true">›</span>
       </a>
@@ -41,13 +46,20 @@
     </div>
   </header>
   <div class="finder-toolbar">
-    <a class="finder-location" href="/#archive" aria-label="Back to Documents"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h5l2 2h7a2 2 0 0 1 2 2v10H3Z"/></svg><span data-finder-title>Documents</span></a>
+    <div class="history-tools" hidden>
+      <button type="button" data-history="-1" aria-label="Back" title="Back" disabled><svg viewBox="0 0 24 24"><path d="m15 5-7 7 7 7"/></svg></button>
+      <button type="button" data-history="1" aria-label="Forward" title="Forward" disabled><svg viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></svg></button>
+    </div>
+    <span class="finder-location" data-finder-title>Documents</span>
+    <div class="toolbar-actions"></div>
   </div>
   <main id="content" class="site-main shell" tabindex="-1">{{content}}</main>
   <footer class="site-footer shell">
     <span class="finder-path"><span aria-hidden="true">⌂</span> {{author}} <span aria-hidden="true">›</span> <span data-finder-path>Documents</span></span>
-    <span>© {{year}}</span>
+    <span data-document-count role="status" hidden></span>
+    <span class="copyright">© {{year}}</span>
   </footer>
   </div>
+  <button class="restore-window" type="button" hidden><img src="/assets/profile.webp" width="38" height="38" alt="">Open {{title}}</button>
 </body>
 </html>

@@ -75,7 +75,8 @@ def base_page(config: dict, body: str, *, page_title: str, description: str,
         "canonical_url": html.escape(canonical, quote=True),
         "og_type": og_type,
         "nav_html": nav_html(config, path),
-        "sidebar_tags": sidebar_tags(config["sidebar_posts"] if "sidebar_posts" in config else load_posts()),
+        "sidebar_tags": sidebar_tags(config["sidebar_posts"] if "sidebar_posts" in config else load_posts(),
+                                     config.get("categories", {})),
         "content": body,
         "year": dt.date.today().year,
     })
@@ -159,21 +160,21 @@ def tag_path(tag: str) -> str:
     return f"/tags/{slug}/"
 
 
-def tag_index(posts: list[dict]) -> dict[str, dict]:
-    groups: dict[str, dict] = {}
+def tag_index(posts: list[dict], categories=()) -> dict[str, dict]:
+    groups = {label.casefold(): {"label": label, "posts": []} for label in categories}
     for post in posts:
         for identity, label in normalized_tags(post["tags"]).items():
             group = groups.setdefault(identity, {"label": label, "posts": []})
             group["label"] = min(group["label"], label)
             group["posts"].append(post)
-    return dict(sorted(groups.items()))
+    return groups if categories else dict(sorted(groups.items()))
 
 
-def sidebar_tags(posts: list[dict]) -> str:
+def sidebar_tags(posts: list[dict], categories: dict) -> str:
     palette = ["red", "orange", "yellow", "green", "blue", "purple"]
     links = []
-    for identity, group in tag_index(posts).items():
-        color = {"essay": "red", "writing": "blue"}.get(identity,
+    for identity, group in tag_index(posts, categories).items():
+        color = categories.get(group["label"],
             palette[int(hashlib.sha256(identity.encode()).hexdigest()[:8], 16) % len(palette)])
         links.append(
             f'<a class="sidebar-tag" data-sidebar-tag="{html.escape(identity, quote=True)}" '
@@ -250,13 +251,13 @@ def build_posts(config: dict, posts: list[dict]) -> None:
         ))
 
 
-def render_archive(posts: list[dict], standalone: bool = False) -> str:
+def render_archive(posts: list[dict], standalone: bool = False, categories=()) -> str:
     ordered = sorted(posts, key=lambda post: post["published_at"], reverse=True)
     by_year: dict[int, dict[int, list[dict]]] = {}
     for post in ordered:
         date = date_value(post["published_at"])
         by_year.setdefault(date.year, {}).setdefault(date.month, []).append(post)
-    tag_groups = tag_index(ordered)
+    tag_groups = tag_index(ordered, categories)
     untagged = sum(not normalized_tags(post["tags"]) for post in ordered)
     filters = [
         '<button class="archive-filter" type="button" data-archive-filter="" aria-pressed="true">'
@@ -300,11 +301,11 @@ def render_archive(posts: list[dict], standalone: bool = False) -> str:
                 chunks.append(
                     f'<article class="archive-entry" data-archive-entry data-year="{year}" data-month="{month_key}" '
                     f'data-tags="{tag_values}" data-search="{html.escape(search, quote=True)}">'
-                    f'<time class="archive-entry-date" datetime="{date.isoformat()}">{date.strftime("%B")} {date.day}</time>'
+                    f'<time class="archive-entry-date" datetime="{date.isoformat()}">{date.strftime("%b")} {date.day}, {year}</time>'
                     '<div class="archive-entry-copy">'
                     f'<h{year_level + 2} class="archive-entry-heading"><a class="archive-entry-title" href="/posts/{post["slug"]}/">'
                     f'{html.escape(post["title"])}</a></h{year_level + 2}>'
-                    f'<p class="archive-entry-summary">{html.escape(post["summary"])}</p>{topics}</div></article>'
+                    f'<p class="archive-entry-summary">{html.escape(post["summary"])}</p></div>{topics}</article>'
                 )
             chunks.append("</section>")
         chunks.append("</section>")
@@ -324,7 +325,7 @@ def render_archive(posts: list[dict], standalone: bool = False) -> str:
 
 
 def build_archive(config: dict, posts: list[dict]) -> None:
-    body = render_archive(posts, standalone=True)
+    body = render_archive(posts, standalone=True, categories=config.get("categories", {}))
     write_page("/archive/", base_page(
         config, body, page_title=f'Archive — {config["title"]}',
         description=f'All writing by {config["author"]}.', path="/archive/", canonical_path="/"
@@ -340,8 +341,9 @@ def build_about(config: dict, posts: list[dict]) -> None:
     body = render(load(ROOT / "templates/about.html"), {
         "profile_name": html.escape(config["profile_name"]),
         "profile_links": profile_links,
-        "about_content": load(ROOT / "content/about.html"),
-        "archive_content": render_archive(posts),
+        "about_content": config.get("biography") or load(ROOT / "content/about.html"),
+        "experience_content": config.get("experience_html") or "<p>Utilities Analyst at Texas State University.</p>",
+        "archive_content": render_archive(posts, categories=config.get("categories", {})),
     })
     page = base_page(
         config, body, page_title=config["title"],
@@ -351,13 +353,14 @@ def build_about(config: dict, posts: list[dict]) -> None:
     write_page("/about/", page)
 
 
-def build_tags(config: dict, posts: list[dict]) -> None:
-    for identity, group in tag_index(posts).items():
+def build_tags(config: dict, posts: list[dict], categories=()) -> None:
+    for identity, group in tag_index(posts, categories).items():
         tag = group["label"]
+        listing = "".join(post_card(post) for post in group["posts"]) or '<p>No articles here yet.</p>'
         body = (
             f'<section class="page-head"><p class="eyebrow">Topic</p><h1>{html.escape(tag)}</h1></section>'
             f'<section class="writing"><div class="post-list">'
-            f'{"".join(post_card(post) for post in group["posts"])}</div></section>'
+            f'{listing}</div></section>'
         )
         path = tag_path(identity)
         write_page(path, base_page(
@@ -401,26 +404,46 @@ def build_machine_files(config: dict, posts: list[dict]) -> None:
     (DIST / ".nojekyll").touch()
 
 
-def main() -> None:
-    config = json.loads(load(ROOT / "site.json"))
-    posts = load_posts()
-    if not posts:
-        raise SystemExit("No published posts found")
-    config["sidebar_posts"] = posts
+def build_site(config: dict, posts: list[dict]) -> None:
+    experience = next((p for p in posts if p["slug"] == "experience"), None)
+    posts = [p for p in posts if p["slug"] != "experience"]
+    categories = config.get("categories", {})
+    if categories:
+        def categorize(post):
+            source = normalized_tags(post["tags"])
+            labels = [name for name in categories if name.casefold() in source]
+            return {**post, "tags": labels or [next(iter(categories))]}
+
+        posts = [categorize(post) for post in posts]
+    config = {**config, "sidebar_posts": posts,
+              "experience_html": experience["content_html"] if experience else ""}
     if DIST.exists():
         shutil.rmtree(DIST)
-    shutil.copytree(ROOT / "assets", DIST / "assets")
+    shutil.copytree(ROOT / "assets", DIST / "assets", ignore=shutil.ignore_patterns("Inter-*.ttf", "profile.png"))
     shutil.copy2(ROOT / "assets/favicon.svg", DIST / "favicon.svg")
     shutil.copy2(ROOT / "assets/favicon.ico", DIST / "favicon.ico")
     notion_assets = ROOT / "static/notion"
     if notion_assets.exists():
         shutil.copytree(notion_assets, DIST / "assets/notion", dirs_exist_ok=True)
     build_about(config, posts)
+    write_page("/posts/experience/", (
+        '<!doctype html><html lang="en"><head><meta charset="utf-8">'
+        '<title>Experience — Maowen Tang</title><meta name="robots" content="noindex">'
+        '<meta http-equiv="refresh" content="0;url=/#experience"></head>'
+        '<body><a href="/#experience">Experience — About Me</a></body></html>'
+    ))
     build_posts(config, posts)
     build_archive(config, posts)
-    build_tags(config, posts)
+    build_tags(config, posts, categories)
     build_machine_files(config, posts)
     print(f"Built {len(posts)} post(s) into {DIST}")
+
+
+def main() -> None:
+    posts = load_posts()
+    if not posts:
+        raise SystemExit("No published posts found")
+    build_site(json.loads(load(ROOT / "site.json")), posts)
 
 
 if __name__ == "__main__":

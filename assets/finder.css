@@ -1,8 +1,8 @@
 /* A personal Finder: quiet chrome, one sidebar and a white reading surface. */
-@font-face { font-family: Inter; font-style: normal; font-weight: 400; font-display: swap; src: url('/assets/fonts/Inter-400.ttf') format('truetype'); }
-@font-face { font-family: Inter; font-style: normal; font-weight: 500; font-display: swap; src: url('/assets/fonts/Inter-500.ttf') format('truetype'); }
-@font-face { font-family: Inter; font-style: normal; font-weight: 600; font-display: swap; src: url('/assets/fonts/Inter-600.ttf') format('truetype'); }
-@font-face { font-family: Inter; font-style: normal; font-weight: 700; font-display: swap; src: url('/assets/fonts/Inter-700.ttf') format('truetype'); }
+@font-face { font-family: Inter; font-style: normal; font-weight: 400; font-display: swap; src: url('/assets/fonts/Inter-400.woff2') format('woff2'); }
+@font-face { font-family: Inter; font-style: normal; font-weight: 500; font-display: swap; src: url('/assets/fonts/Inter-500.woff2') format('woff2'); }
+@font-face { font-family: Inter; font-style: normal; font-weight: 600; font-display: swap; src: url('/assets/fonts/Inter-600.woff2') format('woff2'); }
+@font-face { font-family: Inter; font-style: normal; font-weight: 700; font-display: swap; src: url('/assets/fonts/Inter-700.woff2') format('woff2'); }
 :root { --rail: 270px; --gutter: 36px; --ink: #202328; --muted: #515866; --line: #ececef; --sans: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'SF Pro Display', Inter, 'Helvetica Neue', Arial, sans-serif; }
 body { background: #f2f3f5; font-size: 14px; }
 .finder-window { display: grid; grid-template-columns: var(--rail) minmax(0, 1fr); grid-template-rows: 66px minmax(640px, 1fr) 43px; width: min(1320px, calc(100% - 64px)); min-height: calc(100svh - 72px); margin: 36px auto; border: 1px solid #c9cbd1; border-radius: 18px; background: linear-gradient(to right, #f5f5f7 var(--rail), #fff var(--rail)); box-shadow: 0 40px 80px -18px #17213647, 0 14px 30px -10px #1721362e, 0 3px 8px #17213614, inset 0 1px 0 #ffffff; }
